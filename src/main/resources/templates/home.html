@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Lanchonete</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4">
+    <a class="navbar-brand" href="#">Lanchonete</a>
+
+    <div class="ms-auto" id="areaUsuario">
+        <a href="/login" class="btn btn-outline-light">Login</a>
+    </div>
+</nav>
+
+<!-- CONTEÚDO -->
+<div class="container mt-4">
+
+    <h3 class="mb-4">Produtos</h3>
+
+    <div id="produtos" class="row g-3"></div>
+
+</div>
+
+<script>
+
+// ==========================
+// 🔐 USUÁRIO / NAVBAR
+// ==========================
+
+const token = localStorage.getItem("auth");
+const usuario = localStorage.getItem("usuario");
+
+const areaUsuario = document.getElementById("areaUsuario");
+
+if (token && usuario) {
+    areaUsuario.innerHTML = `
+        <span class="text-white me-3">Olá, ${usuario}</span>
+        <button class="btn btn-danger btn-sm" onclick="logout()">Sair</button>
+    `;
+}
+
+// ==========================
+// 🚪 LOGOUT
+// ==========================
+
+function logout() {
+    localStorage.removeItem("auth");
+    localStorage.removeItem("usuario");
+    window.location.reload();
+}
+
+// ==========================
+// 💰 FORMATAR PREÇO
+// ==========================
+
+function formatarPreco(valor) {
+    return new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+    }).format(valor);
+}
+
+// ==========================
+// 🍔 LISTAR PRODUTOS
+// ==========================
+
+async function carregarProdutos() {
+
+    try {
+        const response = await fetch("http://localhost:8080/produtos");
+
+        const produtos = await response.json();
+
+        const container = document.getElementById("produtos");
+
+        container.innerHTML = "";
+
+        produtos.forEach(p => {
+
+            // segurança extra (caso backend mude)
+            if (p.ativo === false) return;
+
+            container.innerHTML += `
+                <div class="col-md-3">
+                    <div class="card shadow-sm h-100 border-0">
+
+                        <div class="card-body d-flex flex-column">
+
+                            <h5 class="card-title">${p.nome}</h5>
+
+                            <p class="card-text text-muted small">
+                                ${p.descricao || "Sem descrição"}
+                            </p>
+
+                            <div class="mt-auto">
+                                <strong class="text-success fs-5">
+                                    ${formatarPreco(p.preco)}
+                                </strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        });
+
+    } catch (error) {
+        console.error("Erro ao carregar produtos:", error);
+    }
+}
+
+carregarProdutos();
+
+</script>
+
+</body>
+</html>
